@@ -35,7 +35,9 @@ Parse the `---RESULTS---` block and render a summary table:
 
 For each failed repo, add a recommended action:
 
-- Merge conflict → "Resolve conflicts manually in `~/develop/<repo>`, then push"
+- Merge conflict → run `./skills/sync-template/scripts/resolve-version-conflicts.py ~/develop/<repo>`, which keeps the newer version in every conflict hunk
+  - Exit 0 (every hunk differs only by version) → in `~/develop/<repo>`, run `git commit --no-edit`, `mise run setup`, and `git push origin main`, then treat the repo as `OK` in step 4
+  - Exit 1 (some hunk is not a pure version difference; nothing is modified) → "Resolve conflicts manually in `~/develop/<repo>`, then push"
 - Auth/SSH error → "Check SSH key access to the remote"
 - Diverged history → "Check `git log` and consider `git reset` or manual rebase"
 - pre-push hook tool missing → "Install the missing tool or run sync in an environment where it is available"
@@ -58,3 +60,4 @@ Report which PRs were closed per repo.
 - `scripts/sync-upstream.sh` pulls from `upstream/main`, merges, runs `mise run setup` (if `mise.toml` exists) to install any updated tools, pushes to `origin/main`, deletes `sync-upstream-*` branches (local and remote), and runs `git fetch --prune`
 - `scripts/sync-all.sh` runs repos sequentially to avoid conflicting git operations and never aborts on failure
 - `scripts/close-merge-upstream-prs.sh` takes repo names as arguments and closes each repo's open "Merge upstream changes" PR, if any
+- `scripts/resolve-version-conflicts.py` takes a repo directory with an in-progress merge and, only if every conflict hunk differs by version alone (tool versions, lock checksums/URLs, action pins), resolves all of them to the newer side and stages the files

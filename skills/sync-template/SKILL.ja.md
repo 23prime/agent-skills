@@ -36,7 +36,9 @@ translated_from: SKILL.md
 
 失敗したリポジトリには、以下を参考に推奨アクションを付記する：
 
-- マージコンフリクト → 「`~/develop/<repo>` で手動解消してから push する」
+- マージコンフリクト → `./skills/sync-template/scripts/resolve-version-conflicts.py ~/develop/<repo>` を実行し、すべてのコンフリクトハンクで新しい方のバージョンを採用する
+  - 終了コード 0（すべてのハンクがバージョンの違いのみ）→ `~/develop/<repo>` で `git commit --no-edit`、`mise run setup`、`git push origin main` を実行し、ステップ4ではそのリポジトリを `OK` として扱う
+  - 終了コード 1（バージョンの違いだけではないハンクがある。何も変更されない）→ 「`~/develop/<repo>` で手動解消してから push する」
 - 認証/SSH エラー → 「リモートへの SSH キーのアクセスを確認する」
 - 履歴の乖離 → 「`git log` を確認し、`git reset` または手動 rebase を検討する」
 - pre-push hook のツール不足 → 「不足しているツールをインストールするか、利用可能な環境で同期を実行する」
@@ -59,3 +61,4 @@ translated_from: SKILL.md
 - `scripts/sync-upstream.sh` は `upstream/main` から pull してマージし、`mise.toml` が存在する場合は `mise run setup` を実行して更新されたツールをインストールしてから `origin/main` に push する。その後 `sync-upstream-*` ブランチをローカル・リモート両方から削除し、`git fetch --prune` を実行する
 - `scripts/sync-all.sh` は git 操作の競合を避けるためリポジトリを逐次実行し、失敗してもループを中断しない
 - `scripts/close-merge-upstream-prs.sh` はリポジトリ名を引数に取り、各リポジトリのオープンな "Merge upstream changes" PR があればクローズする
+- `scripts/resolve-version-conflicts.py` はマージ中のリポジトリのディレクトリを受け取り、すべてのコンフリクトハンクがバージョンの違いのみ（ツールバージョン、ロックのチェックサム/URL、Action のピン）の場合に限り、すべて新しい方に解消してステージする
