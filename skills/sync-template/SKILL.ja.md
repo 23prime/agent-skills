@@ -42,7 +42,7 @@ translated_from: SKILL.md
 - 認証/SSH エラー → 「リモートへの SSH キーのアクセスを確認する」
 - 履歴の乖離 → 「`git log` を確認し、`git reset` または手動 rebase を検討する」
 - pre-push hook のツール不足 → 「不足しているツールをインストールするか、利用可能な環境で同期を実行する」
-- その他 → 出力の notes フィールドを引用する
+- その他 → 出力の notes フィールドを引用し、そこに示されたログファイルを読んで原因を確認する
 
 ### 4. 古い "Merge upstream changes" PR のクローズ
 
@@ -59,6 +59,6 @@ translated_from: SKILL.md
 ## 補足
 
 - `scripts/sync-upstream.sh` は `upstream/main` から pull してマージし、`mise.toml` が存在する場合は `mise run setup` を実行して更新されたツールをインストールしてから `origin/main` に push する。その後 `sync-upstream-*` ブランチをローカル・リモート両方から削除し、`git fetch --prune` を実行する
-- `scripts/sync-all.sh` は git 操作の競合を避けるためリポジトリを逐次実行し、失敗してもループを中断しない
+- `scripts/sync-all.sh` は git 操作の競合を避けるためリポジトリを逐次実行し、失敗してもループを中断しない。各リポジトリの出力全文を `${XDG_STATE_HOME:-$HOME/.local/state}/sync-template/<repo>.log` に保存し（実行ごとに上書き）、失敗したリポジトリの notes には `(log: <path>)` を付ける
 - `scripts/close-merge-upstream-prs.sh` はリポジトリ名を引数に取り、各リポジトリのオープンな "Merge upstream changes" PR があればクローズする
 - `scripts/resolve-version-conflicts.py` はマージ中のリポジトリのディレクトリを受け取り、すべてのコンフリクトハンクがバージョンの違いのみ（ツールバージョン、ロックのチェックサム/URL、Action のピン）の場合に限り、すべて新しい方に解消してステージする

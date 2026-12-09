@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGETS_FILE="${1:-}"
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/sync-template"
 
 if [[ -z "$TARGETS_FILE" ]]; then
   echo "Usage: $0 <targets-file>" >&2
@@ -26,11 +27,15 @@ while IFS= read -r line; do
   REPOS+=("$line")
 done < "$TARGETS_FILE"
 
+mkdir -p "$LOG_DIR"
+
 for repo in "${REPOS[@]}"; do
   repo_path="$HOME/develop/$repo"
   echo "--- Syncing $repo ---" >&2
   exit_code=0
   output=$("$SCRIPT_DIR/sync-upstream.sh" "$repo_path" 2>&1) || exit_code=$?
+  log_file="$LOG_DIR/$repo.log"
+  printf '%s\n' "$output" > "$log_file"
 
   if [[ $exit_code -eq 0 ]]; then
     RESULTS+=("OK")
@@ -53,6 +58,7 @@ for repo in "${REPOS[@]}"; do
     else
       NOTES+=("$(echo "$output" | tail -1)")
     fi
+    NOTES[-1]+=" (log: $log_file)"
   fi
 done
 

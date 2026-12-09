@@ -41,7 +41,7 @@ For each failed repo, add a recommended action:
 - Auth/SSH error → "Check SSH key access to the remote"
 - Diverged history → "Check `git log` and consider `git reset` or manual rebase"
 - pre-push hook tool missing → "Install the missing tool or run sync in an environment where it is available"
-- Other → quote the notes field from the output
+- Other → quote the notes field from the output, and read the log file it points to for the cause
 
 ### 4. Close stale "Merge upstream changes" PRs
 
@@ -58,6 +58,6 @@ Report which PRs were closed per repo.
 ## Notes
 
 - `scripts/sync-upstream.sh` pulls from `upstream/main`, merges, runs `mise run setup` (if `mise.toml` exists) to install any updated tools, pushes to `origin/main`, deletes `sync-upstream-*` branches (local and remote), and runs `git fetch --prune`
-- `scripts/sync-all.sh` runs repos sequentially to avoid conflicting git operations and never aborts on failure
+- `scripts/sync-all.sh` runs repos sequentially to avoid conflicting git operations and never aborts on failure. It saves each repo's full output to `${XDG_STATE_HOME:-$HOME/.local/state}/sync-template/<repo>.log` (overwritten every run) and appends `(log: <path>)` to the notes of failed repos
 - `scripts/close-merge-upstream-prs.sh` takes repo names as arguments and closes each repo's open "Merge upstream changes" PR, if any
 - `scripts/resolve-version-conflicts.py` takes a repo directory with an in-progress merge and, only if every conflict hunk differs by version alone (tool versions, lock checksums/URLs, action pins), resolves all of them to the newer side and stages the files
