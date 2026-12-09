@@ -3,8 +3,12 @@
 
 Usage: resolve-version-conflicts.py <repo-dir>
 
-All-or-nothing: if any conflict hunk is not a pure version difference, nothing
-is modified and the script exits 1.
+A hunk is also resolved when one side has extra trailing lines that are absent
+from the merge base (an addition, not a deletion by the other side): the common
+part takes the newer version and the extra lines are kept.
+
+All-or-nothing: if any conflict hunk is not resolvable this way, nothing is
+modified and the script exits 1.
 """
 
 import re
@@ -14,7 +18,7 @@ from pathlib import Path
 
 HUNK = re.compile(
     r"<<<<<<< [^\n]*\n(?P<ours>.*?)"
-    r"(?:\|\|\|\|\|\|\| [^\n]*\n.*?)?"
+    r"(?:\|\|\|\|\|\|\| [^\n]*\n(?P<base>.*?))?"
     r"=======\n(?P<theirs>.*?)>>>>>>> [^\n]*\n",
     re.DOTALL,
 )
@@ -46,12 +50,30 @@ def pick_newer(ours: str, theirs: str) -> str | None:
     return theirs if theirs_v > ours_v else ours
 
 
+def pick_newer_keeping_additions(ours: str, base: str | None, theirs: str) -> str | None:
+    chosen = pick_newer(ours, theirs)
+    if chosen is not None or base is None:
+        return chosen
+    for longer, shorter in ((ours, theirs), (theirs, ours)):
+        shorter_lines = shorter.splitlines(keepends=True)
+        longer_lines = longer.splitlines(keepends=True)
+        head = "".join(longer_lines[: len(shorter_lines)])
+        extra = "".join(longer_lines[len(shorter_lines) :])
+        if not extra.strip() or extra in base:
+            continue
+        pair = (head, shorter) if longer is ours else (shorter, head)
+        newer = pick_newer(*pair)
+        if newer is not None:
+            return newer + extra
+    return None
+
+
 def resolve(text: str) -> str | None:
     failed = False
 
     def replace(match: re.Match[str]) -> str:
         nonlocal failed
-        chosen = pick_newer(match["ours"], match["theirs"])
+        chosen = pick_newer_keeping_additions(match["ours"], match["base"], match["theirs"])
         if chosen is None:
             failed = True
             return match[0]
