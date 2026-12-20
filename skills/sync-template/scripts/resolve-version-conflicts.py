@@ -44,10 +44,22 @@ def versions(text: str) -> list[tuple[int, ...]]:
 def pick_newer(ours: str, theirs: str) -> str | None:
     if normalize(ours) != normalize(theirs):
         return None
-    ours_v, theirs_v = versions(ours), versions(theirs)
-    if ours_v == theirs_v:
+    pairs = list(zip(ours.splitlines(keepends=True), theirs.splitlines(keepends=True)))
+    # One entry per differing line: the set of directions its versions moved (True: theirs is newer).
+    moves = [
+        {t > o for o, t in zip(versions(a), versions(b)) if o != t}
+        for a, b in pairs
+        if a != b
+    ]
+    directions = set().union(*moves)
+    if not directions or any(len(move) > 1 for move in moves):
         return None
-    return theirs if theirs_v > ours_v else ours
+    if len(directions) == 1:
+        return theirs if directions.pop() else ours
+    # Sides are mixed, so a line without a version (e.g. a checksum) cannot be attributed to either.
+    if not all(moves):
+        return None
+    return "".join(b if versions(b) > versions(a) else a for a, b in pairs)
 
 
 def pick_newer_keeping_additions(ours: str, base: str | None, theirs: str) -> str | None:
