@@ -76,6 +76,8 @@ When a finding's own justification rests on a subagent's or CodeRabbit's claim t
 
 Repeat steps 2-4 (rerun the subagent review, and in full depth CodeRabbit too, with the same depth and scope as step 1) until a pass finds no further actionable issues. Re-derive which dimensions apply each time, since fixes may have touched code that the original diff didn't. When re-running the subagent review, dimension 5 should focus on whether the fixes from this pass introduced any new missed-update gaps, and dimension 6 should focus on whether this pass's fixes introduced any new design inconsistency rather than re-litigating the original diff's design.
 
+If every fix in the previous pass is mechanical and fully verified by the project's build/lint/test command (e.g. a rename or import cleanup with no logic change), the re-review consists of that command plus, in full depth, CodeRabbit; skip the subagent dimensions for that pass. State this in the step 6 report.
+
 ### 6. Report
 
 Summarize all fixes applied to the user. In branch mode, if a fix touches a line that was already part of an earlier commit on the branch (not just this pass's uncommitted changes), call that out explicitly, since it's easy to miss that already-committed code is being changed again. If no issues were found, say so briefly. Avoid filler or praise — the goal is speed and signal. In light depth, note that dimensions 4-6 and CodeRabbit were skipped and are still owed by a later full review. Leave the fixes uncommitted; suggest the user review the result and commit when ready (e.g. with `committing-changes`).
